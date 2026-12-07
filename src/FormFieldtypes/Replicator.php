@@ -88,16 +88,32 @@ class Replicator extends FormFieldtype
         ];
     }
 
+    /**
+     * In the form builder, the field previews as the rows a visitor starts
+     * with, the minimum and at least one, each a white card holding the row's
+     * fields, as a Group does. Elsewhere, such as a submission in the Control
+     * Panel, it keeps Grid's table and only the rows it has.
+     */
     public function toFieldArray(): array
     {
         if ($this->isCoreReplicator()) {
             return $this->field?->config() ?? [];
         }
 
-        return [
+        $field = [
             'type' => 'form_replicator',
             'fields' => $this->children(),
             ...Arr::except($this->config(), ['type', 'fields']),
+        ];
+
+        if (! request()->routeIs('statamic.cp.forms.builder.*')) {
+            return $field;
+        }
+
+        return [
+            ...$field,
+            'mode' => 'stacked',
+            'min_rows' => max((int) $this->config('min_rows'), 1),
         ];
     }
 

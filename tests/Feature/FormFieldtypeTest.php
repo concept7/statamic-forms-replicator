@@ -7,6 +7,7 @@ use Facades\Statamic\Forms\Fields\FormFieldtypeRepository;
 use Illuminate\Support\Facades\Log;
 use Statamic\Facades\Fieldset;
 use Statamic\Facades\Form;
+use Statamic\Facades\User;
 use Statamic\Statamic;
 
 it('registers the replicator in the form builder', function () {
@@ -129,4 +130,49 @@ it('leaves the strings Statamic translates itself to Statamic', function () {
     $translations = json_decode(file_get_contents(__DIR__.'/../../lang/nl.json'), true);
 
     expect(array_intersect_key($translations, $coreTranslations))->toBe([]);
+});
+
+/**
+ * The form builder previews each field with its own Control Panel component.
+ * Without rows, the replicator showed only its add button; it now shows the
+ * rows a visitor starts with, each a card holding the row's fields.
+ *
+ * @return array{config: array<string, mixed>, value: list<array<string, mixed>>}
+ */
+function builderPreview(string $handle): array
+{
+    test()->actingAs(User::make()->id('editor')->email('editor@example.com')->makeSuper());
+
+    $formFields = test()->get(cp_route('forms.builder.edit', 'declaration'))
+        ->assertOk()
+        ->inertiaProps('initialFormFields');
+
+    return collect(data_get($formFields, 'pages.*.sections.*.fields'))
+        ->flatten(1)
+        ->firstWhere('handle', $handle)['preview'];
+}
+
+it('shows the form builder the row as a card of fields', function () {
+    expensesForm();
+
+    $preview = builderPreview('expenses');
+
+    expect($preview['config']['component'])->toBe('grid')
+        ->and($preview['config']['mode'])->toBe('stacked')
+        ->and($preview['value'])->toHaveCount(1)
+        ->and($preview['value'][0])->toHaveKeys(['_id', 'description', 'amount', 'category', 'spent_on']);
+});
+
+it('shows the form builder as many cards as the minimum rows', function () {
+    expensesForm(['min_rows' => 3]);
+
+    expect(builderPreview('expenses')['value'])->toHaveCount(3);
+});
+
+it('keeps the table and adds no rows outside the form builder', function () {
+    $field = expensesForm()->blueprint()->field('expenses');
+
+    expect($field->get('mode'))->toBeNull()
+        ->and($field->get('min_rows'))->toBeNull()
+        ->and($field->fieldtype()->preProcess(null))->toBe([]);
 });

@@ -43,6 +43,10 @@ A new row starts with each field's default value, and a field's instructions
 show under its input as help text. Show and hide conditions on the fields
 inside a row aren't supported: every field of a row always shows.
 
+In the form builder the field previews as the rows a visitor starts with, the
+minimum and at least one: each a white card with the row's fields, as a Group
+shows its fields. A submission in the Control Panel shows its rows as a table.
+
 The builder labels come in English and Dutch.
 
 ## On the front end
