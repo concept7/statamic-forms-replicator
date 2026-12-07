@@ -2,6 +2,22 @@
 
 All notable changes to `statamic-forms-replicator` will be documented in this file.
 
+## 0.1.1 - 2026-12-07
+
+Fixes from a code review of 0.1.0.
+
+- Forms whose fields still come from an old blueprint keep Statamic's own Replicator: it shares the handle `replicator` with this field, and 0.1.0 rendered and processed it as this one.
+- Row fields linked or imported from a fieldset are now part of the row; 0.1.0 dropped them.
+- A dropdown that allows more than one choice is left out of the row, with a warning in the log, instead of rendering as a single choice.
+- New rows start with each field's default value.
+- A field's instructions show under its input as help text, tied to it with `aria-describedby`. The view gets `alpine_describedby` and `default_value` per column.
+- A failed submission with invalid UTF-8 renders the form again instead of failing.
+- A list posted for a row field is dropped, so the mail and the CSV export never get an array where they expect text. The email partial prints any list a row still holds as JSON.
+- Every exporter that uses Statamic's own CSV class gets the row-aware one and keeps its settings, such as a semicolon delimiter.
+- A site override is now looked up as `forms/fields/form_replicator` first, so it doesn't also restyle Statamic's own Replicator. The `replicator` name still works.
+- The builder setting is labelled "Add button label", and the Dutch strings Statamic already translates are removed.
+- Show and hide conditions on fields inside a row are documented as not supported.
+
 ## 0.1.0 - 2026-12-07
 
 First release: a Replicator field for Statamic Forms, where visitors add and remove rows of fields.
