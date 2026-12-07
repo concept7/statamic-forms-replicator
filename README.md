@@ -1,3 +1,5 @@
+![Statamic Forms Replicator: repeating rows for Statamic forms](https://raw.githubusercontent.com/concept7/statamic-forms-replicator/0.x/art/banner.png)
+
 # Statamic Forms Replicator
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/concept7/statamic-forms-replicator.svg?style=flat-square)](https://packagist.org/packages/concept7/statamic-forms-replicator)
@@ -10,6 +12,8 @@ such as expense lines, travel companions or order items.
 Editors build the row in the form builder, with the same field picker a Group
 uses. Each row field is validated on its own, blank rows are left out, and the
 rows show up in the Control Panel, in the CSV export and in form emails.
+
+![An editor builds the row in the form builder, visitors add the rows they need, and every submission stores clean rows](https://raw.githubusercontent.com/concept7/statamic-forms-replicator/0.x/art/how-it-works.png)
 
 ## Requirements
 
