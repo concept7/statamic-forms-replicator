@@ -1,0 +1,80 @@
+{
+    "name": "concept7/statamic-forms-replicator",
+    "description": "A Statamic Forms 2 field that lets visitors add and remove rows of fields, such as expense lines or travel companions.",
+    "keywords": [
+        "statamic",
+        "statamic-addon",
+        "forms",
+        "repeater",
+        "replicator"
+    ],
+    "homepage": "https://github.com/concept7/statamic-forms-replicator",
+    "type": "statamic-addon",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Jan Henk Hazelaar",
+            "email": "janhenk@concept7.nl",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "illuminate/contracts": "^12.0||^13.0",
+        "league/csv": "^9.27",
+        "statamic/cms": "^6.44"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.14",
+        "nunomaduro/collision": "^8.8",
+        "orchestra/testbench": "^11.1.0||^10.0.0",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-arch": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Concept7\\StatamicFormsReplicator\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Concept7\\StatamicFormsReplicator\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": "@composer run prepare",
+        "prepare": "@php vendor/bin/testbench package:discover --ansi",
+        "analyse": "vendor/bin/phpstan analyse",
+        "test": "vendor/bin/pest",
+        "test-coverage": "vendor/bin/pest --coverage",
+        "format": "vendor/bin/pint"
+    },
+    "extra": {
+        "statamic": {
+            "name": "Forms Replicator",
+            "description": "Repeating rows of fields for Statamic forms",
+            "slug": "forms-replicator"
+        },
+        "laravel": {
+            "providers": [
+                "Concept7\\StatamicFormsReplicator\\ServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true,
+            "phpstan/extension-installer": true,
+            "pixelfear/composer-dist-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

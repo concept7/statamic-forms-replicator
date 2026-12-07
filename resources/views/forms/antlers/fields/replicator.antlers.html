@@ -1,0 +1,128 @@
+{{#
+    Rows of fields that visitors add and remove. Publish or copy this view to
+    resources/views/vendor/statamic/forms/fields/replicator.antlers.html to style it.
+
+    With a JS driver the rows live in this element's Alpine data as `rows`, so
+    markup inside it can use them, for example to show a total.
+#}}
+{{ if js_driver }}
+    <div data-form-replicator="{{ handle }}" x-data="{{ alpine_data | entities }}">
+        <template x-for="(row, index) in rows" :key="row._id">
+            <fieldset>
+                <legend x-text="{{ alpine_row_label | entities }}"></legend>
+                {{ columns }}
+                    <div>
+                        <label :for="{{ alpine_id | entities }}">
+                            {{ display | entities }}
+                            {{ if required }}<sup aria-hidden="true">*</sup>{{ /if }}
+                        </label>
+                        {{ if prepend }}<span>{{ prepend | entities }}</span>{{ /if }}
+                        {{ if input === 'textarea' }}
+                            <textarea
+                                :id="{{ alpine_id | entities }}"
+                                :name="{{ alpine_name | entities }}"
+                                x-model="{{ alpine_model }}"
+                                rows="3"
+                                {{ if placeholder }}placeholder="{{ placeholder | entities }}"{{ /if }}
+                                {{ if character_limit }}maxlength="{{ character_limit }}"{{ /if }}
+                                :aria-invalid="{{ alpine_error }} ? 'true' : null"
+                                :aria-describedby="{{ alpine_error }} ? {{ alpine_id | entities }} + '-error' : null"
+                            ></textarea>
+                        {{ elseif input === 'select' }}
+                            <select
+                                :id="{{ alpine_id | entities }}"
+                                :name="{{ alpine_name | entities }}"
+                                x-model="{{ alpine_model }}"
+                                :aria-invalid="{{ alpine_error }} ? 'true' : null"
+                                :aria-describedby="{{ alpine_error }} ? {{ alpine_id | entities }} + '-error' : null"
+                            >
+                                <option value="">{{ if placeholder }}{{ placeholder | entities }}{{ else }}{{ trans key="Please select..." }}{{ /if }}</option>
+                                {{ options }}
+                                    <option value="{{ value | entities }}">{{ label | entities }}</option>
+                                {{ /options }}
+                            </select>
+                        {{ else }}
+                            <input
+                                :id="{{ alpine_id | entities }}"
+                                :name="{{ alpine_name | entities }}"
+                                x-model="{{ alpine_model }}"
+                                type="{{ input === 'text' ? input_type : input }}"
+                                {{ if placeholder }}placeholder="{{ placeholder | entities }}"{{ /if }}
+                                {{ if character_limit }}maxlength="{{ character_limit }}"{{ /if }}
+                                {{ if min !== null }}min="{{ min }}"{{ /if }}
+                                {{ if max !== null }}max="{{ max }}"{{ /if }}
+                                {{ if step }}step="{{ step }}"{{ /if }}
+                                :aria-invalid="{{ alpine_error }} ? 'true' : null"
+                                :aria-describedby="{{ alpine_error }} ? {{ alpine_id | entities }} + '-error' : null"
+                            >
+                        {{ /if }}
+                        {{ if append }}<span>{{ append | entities }}</span>{{ /if }}
+                        <p x-show="{{ alpine_error }}" x-text="{{ alpine_error }}" :id="{{ alpine_id | entities }} + '-error'"></p>
+                    </div>
+                {{ /columns }}
+                <button
+                    type="button"
+                    x-show="{{ alpine_can_remove | entities }}"
+                    x-on:click="{{ alpine_remove | entities }}"
+                    :aria-label="{{ alpine_remove_label | entities }}"
+                >&times;</button>
+            </fieldset>
+        </template>
+        <button type="button" x-show="{{ alpine_can_add | entities }}" x-on:click="{{ alpine_add | entities }}">
+            {{ add_row | entities }}
+        </button>
+    </div>
+{{ else }}
+    <div data-form-replicator="{{ handle }}">
+        {{ rows }}
+            <fieldset>
+                <legend>{{ label | entities }}</legend>
+                {{ cells }}
+                    <div>
+                        <label for="{{ id }}">
+                            {{ display | entities }}
+                            {{ if required }}<sup aria-hidden="true">*</sup>{{ /if }}
+                        </label>
+                        {{ if prepend }}<span>{{ prepend | entities }}</span>{{ /if }}
+                        {{ if input === 'textarea' }}
+                            <textarea
+                                id="{{ id }}"
+                                name="{{ name }}"
+                                rows="3"
+                                {{ if placeholder }}placeholder="{{ placeholder | entities }}"{{ /if }}
+                                {{ if character_limit }}maxlength="{{ character_limit }}"{{ /if }}
+                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ /if }}
+                            >{{ value | entities }}</textarea>
+                        {{ elseif input === 'select' }}
+                            <select
+                                id="{{ id }}"
+                                name="{{ name }}"
+                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ /if }}
+                            >
+                                <option value="">{{ if placeholder }}{{ placeholder | entities }}{{ else }}{{ trans key="Please select..." }}{{ /if }}</option>
+                                {{ options }}
+                                    <option value="{{ value | entities }}"{{ if selected }} selected{{ /if }}>{{ label | entities }}</option>
+                                {{ /options }}
+                            </select>
+                        {{ else }}
+                            <input
+                                id="{{ id }}"
+                                name="{{ name }}"
+                                type="{{ input === 'text' ? input_type : input }}"
+                                value="{{ value | entities }}"
+                                {{ if placeholder }}placeholder="{{ placeholder | entities }}"{{ /if }}
+                                {{ if character_limit }}maxlength="{{ character_limit }}"{{ /if }}
+                                {{ if min !== null }}min="{{ min }}"{{ /if }}
+                                {{ if max !== null }}max="{{ max }}"{{ /if }}
+                                {{ if step }}step="{{ step }}"{{ /if }}
+                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ /if }}
+                            >
+                        {{ /if }}
+                        {{ if append }}<span>{{ append | entities }}</span>{{ /if }}
+                        {{ if error }}<p id="{{ id }}-error">{{ error | entities }}</p>{{ /if }}
+                    </div>
+                {{ /cells }}
+            </fieldset>
+        {{ /rows }}
+    </div>
+{{ /if }}

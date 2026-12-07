@@ -1,0 +1,35 @@
+{{#
+    The rows of a replicator field as a table, for a form's email template:
+
+    {{ fields }}
+        {{ if fieldtype === 'form_replicator' }}
+            {{ partial:statamic-forms-replicator::email/rows }}
+        {{ /if }}
+    {{ /fields }}
+#}}
+<table cellpadding="6" cellspacing="0" border="1" style="border-collapse: collapse">
+    <thead>
+        <tr>
+            {{ config:fields }}
+                <th align="left">{{ field:display ?? handle }}</th>
+            {{ /config:fields }}
+        </tr>
+    </thead>
+    <tbody>
+        {{ foreach:value as="index|row" }}
+            <tr>
+                {{ config:fields }}
+                    <td>
+                        {{ if field:type === 'select' }}
+                            {{ row[handle]['label'] | sanitize }}
+                        {{ elseif field:type === 'date' }}
+                            {{ if row[handle] }}{{ row[handle] | format:Y-m-d }}{{ /if }}
+                        {{ else }}
+                            {{ row[handle] | sanitize }}
+                        {{ /if }}
+                    </td>
+                {{ /config:fields }}
+            </tr>
+        {{ /foreach:value }}
+    </tbody>
+</table>
