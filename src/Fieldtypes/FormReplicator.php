@@ -22,13 +22,48 @@ class FormReplicator extends Grid
 
     protected $component = 'grid';
 
+    /**
+     * Each row gets an id from its position, so preload() can give the same
+     * rows their meta.
+     */
     public function preProcess($data)
     {
         $rows = is_array($data)
             ? array_values(array_filter($data, fn (mixed $row): bool => is_array($row)))
             : [];
 
-        return parent::preProcess($rows);
+        return collect(parent::preProcess($rows))
+            ->map(fn (array $row, int $index): array => [
+                ...$row,
+                '_id' => "row-{$index}",
+            ])
+            ->all();
+    }
+
+    /**
+     * The form builder asks for the meta of the field's raw value, while its
+     * preview shows the rows preProcess() makes of it. Grid then has no meta
+     * for those rows, and a row field that needs it, such as a dropdown,
+     * fails to render. Those rows get theirs here.
+     */
+    public function preload()
+    {
+        $meta = parent::preload();
+
+        if (filled($meta['existing'])) {
+            return $meta;
+        }
+
+        return [
+            ...$meta,
+            'existing' => collect($this->preProcess($this->field->value()))
+                ->mapWithKeys(fn (array $row, int $index): array => [
+                    $row['_id'] => $this->fields($index)
+                        ->addValues($row)
+                        ->meta(),
+                ])
+                ->toArray(),
+        ];
     }
 
     public function preProcessValidatable($value)

@@ -169,6 +169,15 @@ it('shows the form builder as many cards as the minimum rows', function () {
     expect(builderPreview('expenses')['value'])->toHaveCount(3);
 });
 
+it('gives each card in the form builder the meta of its fields', function () {
+    expensesForm(['min_rows' => 2]);
+
+    $preview = builderPreview('expenses');
+
+    expect(array_keys($preview['meta']['existing']))->toBe(collect($preview['value'])->pluck('_id')->all())
+        ->and($preview['meta']['existing'][$preview['value'][0]['_id']])->toHaveKeys(['description', 'amount', 'category', 'spent_on']);
+});
+
 it('keeps the table and adds no rows outside the form builder', function () {
     $field = expensesForm()->blueprint()->field('expenses');
 
