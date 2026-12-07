@@ -2,6 +2,11 @@
 
 All notable changes to `statamic-forms-replicator` will be documented in this file.
 
+## 0.1.3 - 2026-12-07
+
+- In the form builder, a row card now renders when the row holds a dropdown or another field that needs its own data. In 0.1.2 the card stayed empty.
+- Artwork for the README and the Statamic Marketplace.
+
 ## 0.1.2 - 2026-12-07
 
 - In the form builder the replicator now previews as the rows a visitor starts with (the minimum, at least one), each a white card with the row's fields, as a Group shows its fields. It showed only its add button before. Submissions in the Control Panel keep the table.
