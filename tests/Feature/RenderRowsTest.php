@@ -153,3 +153,64 @@ it('renders inside the form:fields tag', function () {
 
     expect(html($this->get('/declaration')->assertOk()->getContent())->querySelector('[data-form-replicator="expenses"] [data-template]'))->not->toBeNull();
 });
+
+it('starts new rows with each field\'s default', function (string $parameters) {
+    expensesForm(['fields' => [
+        ['handle' => 'description', 'field' => ['type' => 'short_answer']],
+        ['handle' => 'category', 'field' => ['type' => 'dropdown', 'default' => 'travel', 'options' => [
+            ['key' => 'travel', 'value' => 'Travel'],
+            ['key' => 'food', 'value' => 'Food'],
+        ]]],
+    ]]);
+    serveDeclarationForm($parameters);
+
+    $document = html($this->get('/declaration')->getContent());
+
+    if ($parameters === '') {
+        expect($document->querySelector('[name="expenses[0][category]"] option[selected]')->getAttribute('value'))->toBe('travel');
+
+        return;
+    }
+
+    expect(alpineData($document)['blankRow'])->toBe(['description' => '', 'category' => 'travel'])
+        ->and(alpineData($document)['rows'][0])->toMatchArray(['description' => '', 'category' => 'travel']);
+})->with([
+    'with Alpine' => 'js="alpine"',
+    'without a JS driver' => '',
+]);
+
+it('shows each row field\'s help text', function () {
+    expensesForm(['fields' => [
+        ['handle' => 'description', 'field' => ['type' => 'short_answer', 'instructions' => 'Include VAT']],
+        ['handle' => 'amount', 'field' => ['type' => 'currency']],
+    ]]);
+    serveDeclarationForm('js="alpine"');
+
+    $row = html($this->get('/declaration')->getContent())->querySelector('[data-template]');
+    $help = collect($row->querySelectorAll('p'))->first(fn (Element $paragraph): bool => str_contains($paragraph->textContent, 'Include VAT'));
+
+    expect($help->getAttribute(':id'))->toEndWith("+ '-instructions'")
+        ->and($row->querySelector('[x-model="row.description"]')->getAttribute(':aria-describedby'))->toEndWith("+ '-instructions'")
+        ->and($row->querySelector('[x-model="row.amount"]')->getAttribute(':aria-describedby'))->toEndWith(': null');
+});
+
+it('shows each row field\'s help text without a JS driver', function () {
+    expensesForm(['fields' => [
+        ['handle' => 'description', 'field' => ['type' => 'short_answer', 'instructions' => 'Include VAT']],
+    ]]);
+    serveDeclarationForm();
+
+    $document = html($this->get('/declaration')->getContent());
+    $describedBy = $document->querySelector('[name="expenses[0][description]"]')->getAttribute('aria-describedby');
+
+    expect($document->getElementById($describedBy)->textContent)->toContain('Include VAT');
+});
+
+it('renders the form again after a submission with invalid UTF-8', function () {
+    expensesForm();
+    serveDeclarationForm('js="alpine"');
+
+    $this->from('/declaration')->followingRedirects()->post(Form::find('declaration')->actionUrl(), [
+        'expenses' => [['description' => "Tr\xFFain", 'amount' => 'ten']],
+    ])->assertOk();
+});

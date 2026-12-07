@@ -94,3 +94,15 @@ it('rejects a value that is not a list of rows', function () {
 
     expect(storedExpenses())->toBe([['description' => 'Lunch']]);
 });
+
+it('drops a list posted for a row field', function () {
+    expensesForm();
+
+    submitDeclaration(['expenses' => [['description' => ['Train', 'Lunch'], 'amount' => '5']]])
+        ->assertSessionHasErrors(['expenses.0.description'], errorBag: 'form.declaration');
+
+    submitDeclaration(['expenses' => [['description' => 'Train', 'amount' => ['5'], 'category' => ['travel', 'food']]]])
+        ->assertSessionHasNoErrors();
+
+    expect(storedExpenses())->toBe([['description' => 'Train']]);
+});

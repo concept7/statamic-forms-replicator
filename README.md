@@ -31,11 +31,19 @@ add the fields of a row to it. Its settings:
 | --- | --- |
 | Minimum rows | Rows a visitor has to fill in. The form starts with this many, and with at least one. |
 | Maximum rows | Rows a visitor can add. Empty means no limit. |
-| Add row label | The text on the add button. Defaults to "Add row". |
+| Add button label | The text on the add button. Defaults to "Add row". |
 
 A row can hold Short answer, Long answer, Email, Phone, Website, Number,
-Currency, Dropdown and Date picker fields. Other fields, such as uploads, groups
-or choice grids, are left out of the row, and a warning goes to the log.
+Currency, Dropdown and Date picker fields, including ones linked or imported
+from a fieldset. Other fields, such as uploads, groups, choice grids or a
+dropdown that allows more than one choice, are left out of the row, and a
+warning goes to the log.
+
+A new row starts with each field's default value, and a field's instructions
+show under its input as help text. Show and hide conditions on the fields
+inside a row aren't supported: every field of a row always shows.
+
+The builder labels come in English and Dutch.
 
 ## On the front end
 
@@ -62,15 +70,21 @@ and each error under its own input.
 
 The field renders plain, accessible markup. To style it, copy the view from
 `resources/views/forms/antlers/fields/replicator.antlers.html` (or the Blade
-one) in this package to `resources/views/vendor/statamic/forms/fields/` in your
-site, and change it there.
+one) in this package to
+`resources/views/vendor/statamic/forms/fields/form_replicator.antlers.html` in
+your site, and change it there.
+
+A copy named `replicator.antlers.html` works too, as it did in 0.1.0, but
+Statamic's own Replicator uses that name as well: forms whose fields still come
+from an old blueprint would render with your copy.
 
 The view gets:
 
 | Variable | |
 | --- | --- |
-| `columns` | One per row field: `key`, `display`, `instructions`, `input` (`text`, `textarea`, `number`, `select` or `date`), `input_type`, `placeholder`, `min`, `max`, `step`, `prepend`, `append`, `options`, `required`, `width`, and the Alpine expressions `alpine_name`, `alpine_id`, `alpine_model` and `alpine_error`. |
+| `columns` | One per row field: `key`, `display`, `instructions`, `input` (`text`, `textarea`, `number`, `select` or `date`), `input_type`, `placeholder`, `min`, `max`, `step`, `prepend`, `append`, `options`, `required`, `width`, and the Alpine expressions `alpine_name`, `alpine_id`, `alpine_model`, `alpine_error` and `alpine_describedby`, and the field's `default_value`. |
 | `rows` | The rows to render without a JS driver. Each has a `label` and `cells`: the column with its `name`, `id`, `value`, `error` and, for a dropdown, `options` with `selected`. |
+| `id` | The field's id. A cell's help text has the id `{cell id}-instructions` and its error `{cell id}-error`; with Alpine, `alpine_describedby` gives the one to point `aria-describedby` at. |
 | `alpine_data` | The Alpine data of the field: `rows` and a `blankRow`. Each row has an `_id` and its `_errors`. |
 | `alpine_add`, `alpine_remove`, `alpine_can_add`, `alpine_can_remove`, `alpine_row_label`, `alpine_remove_label` | Alpine expressions for the buttons and labels. |
 | `add_row` | The add button's text. |
@@ -124,8 +138,10 @@ Description: Train; Amount: 12.5
 Description: Lunch; Amount: 8
 ```
 
-Other nested values become JSON. If your site set its own class for
-`statamic.forms.exporters.csv`, that class stays.
+Other nested values become JSON. Every exporter in
+`statamic.forms.exporters` that uses Statamic's own CSV class gets this one,
+with its own settings kept, such as a semicolon delimiter. An exporter with a
+class of your own, including a subclass of Statamic's, stays as it is.
 
 ### Email
 
@@ -148,6 +164,7 @@ addon's partial in your own email template:
 - Rows can't hold uploads: Statamic only accepts uploads at the top of a form.
 - Live (precognitive) validation doesn't cover the fields inside rows; they are
   validated when the form is submitted.
+- Show and hide conditions on the fields inside a row aren't supported.
 - Multi-page Forms Pro forms aren't supported yet.
 
 ## Testing

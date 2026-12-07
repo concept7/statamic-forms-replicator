@@ -78,3 +78,33 @@ it('gives the form builder preview and fake submissions two rows', function () {
         ->and(array_keys($fieldtype->previewValue()[0]))->toBe(['description', 'amount', 'category', 'spent_on'])
         ->and($fieldtype->fakeValue(fake()))->toHaveCount(2);
 });
+
+it('swaps every exporter that uses core\'s CSV class and keeps its settings', function () {
+    config(['statamic.forms.exporters.csv_semicolon' => [
+        'class' => Statamic\Forms\Exporters\CsvExporter::class,
+        'delimiter' => ';',
+    ]]);
+
+    (new ServiceProvider(app()))->bootAddon();
+
+    expect(config('statamic.forms.exporters.csv.class'))->toBe(CsvExporter::class)
+        ->and(config('statamic.forms.exporters.csv_semicolon.class'))->toBe(CsvExporter::class);
+
+    expensesForm();
+    declarationSubmission();
+
+    expect(strtok(Form::find('declaration')->exporter('csv_semicolon')->export(), "\n"))->toBe('name;expenses;date');
+});
+
+it('prints a list a row holds as JSON in the email', function () {
+    View::addLocation(__DIR__.'/../__fixtures__/views');
+    expensesForm();
+
+    $submission = Form::find('declaration')->makeSubmission()->data([
+        'expenses' => [['description' => ['Train', 'Lunch'], 'amount' => 5.0]],
+    ]);
+
+    $html = (new Email($submission, ['html' => 'emails.declaration', 'to' => 'office@example.com'], Site::default()))->render();
+
+    expect(trim(html($html)->querySelector('tbody td')->textContent))->toBe('["Train","Lunch"]');
+});

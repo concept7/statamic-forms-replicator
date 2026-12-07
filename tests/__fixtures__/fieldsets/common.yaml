@@ -1,0 +1,12 @@
+title: Common
+fields:
+  -
+    handle: note
+    field:
+      type: text
+      display: Note
+  -
+    handle: photo
+    field:
+      type: assets
+      display: Photo

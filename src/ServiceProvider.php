@@ -19,13 +19,14 @@ class ServiceProvider extends AddonServiceProvider
 
     /**
      * Core's CSV exporter joins array values with implode(), which fails on
-     * rows of fields. A site that still uses it gets the replicator-aware
-     * exporter instead; a site that configured its own class keeps it.
+     * rows of fields. Every exporter the site lists with core's class gets
+     * the replicator-aware one instead and keeps its own settings, such as a
+     * delimiter; a site that configured a class of its own keeps it.
      */
     public function bootAddon(): void
     {
-        if (config('statamic.forms.exporters.csv.class') === CoreCsvExporter::class) {
-            config()->set('statamic.forms.exporters.csv.class', CsvExporter::class);
-        }
+        collect(config('statamic.forms.exporters', []))
+            ->filter(fn (mixed $exporter): bool => data_get($exporter, 'class') === CoreCsvExporter::class)
+            ->each(fn (mixed $exporter, string $key) => config()->set("statamic.forms.exporters.{$key}.class", CsvExporter::class));
     }
 }

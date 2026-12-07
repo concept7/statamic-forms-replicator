@@ -46,7 +46,7 @@ class CsvExporter extends Exporter
                 $values['date'] = (string) $values['date'];
 
                 return $columns
-                    ->map(fn (string $handle): mixed => $this->cell($values[$handle] ?? null, $fields->get($handle)))
+                    ->map(fn (string $handle): mixed => $this->cell(data_get($values, $handle), $fields->get($handle)))
                     ->all();
             })
             ->all());
@@ -79,7 +79,7 @@ class CsvExporter extends Exporter
             return collect($value)
                 ->filter(fn (mixed $row): bool => is_array($row))
                 ->map(fn (array $row): string => $children
-                    ->filter(fn (Field $child, string $handle): bool => filled($row[$handle] ?? null))
+                    ->filter(fn (Field $child, string $handle): bool => filled(data_get($row, $handle)))
                     ->map(fn (Field $child, string $handle): string => $child->display().': '.$this->cell($row[$handle], $child))
                     ->implode('; '))
                 ->implode("\n");

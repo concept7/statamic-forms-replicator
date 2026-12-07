@@ -5,6 +5,9 @@ use Concept7\StatamicFormsReplicator\FormFieldtypes\Replicator;
 use Facades\Statamic\Fields\FieldtypeRepository;
 use Facades\Statamic\Forms\Fields\FormFieldtypeRepository;
 use Illuminate\Support\Facades\Log;
+use Statamic\Facades\Fieldset;
+use Statamic\Facades\Form;
+use Statamic\Statamic;
 
 it('registers the replicator in the form builder', function () {
     $formFieldtype = FormFieldtypeRepository::find('replicator');
@@ -52,4 +55,78 @@ it('leaves out row fields it cannot render and logs it once', function () {
     Log::shouldHaveReceived('warning')
         ->once()
         ->withArgs(fn (string $message): bool => str_contains($message, '[receipt]') && str_contains($message, '[upload]'));
+});
+
+it('hands Statamic\'s own Replicator from an old blueprint on untouched', function () {
+    $form = Form::make('legacy')
+        ->title('Legacy')
+        ->formFields([
+            'fields' => [
+                ['handle' => 'items', 'field' => [
+                    'type' => 'replicator',
+                    'display' => 'Items',
+                    'sets' => ['main' => ['sets' => ['line' => ['fields' => [
+                        ['handle' => 'text', 'field' => ['type' => 'text']],
+                    ]]]]],
+                ]],
+            ],
+        ]);
+    $form->save();
+
+    $field = $form->blueprint()->field('items');
+
+    expect($field->type())->toBe('replicator')
+        ->and($field->get('sets'))->toHaveKey('main')
+        ->and($field->setValue([['type' => 'line', 'text' => 'hello']])->process()->value())->toHaveCount(1);
+});
+
+it('resolves row fields linked from a fieldset or imported', function () {
+    Fieldset::setDirectory(__DIR__.'/../__fixtures__/fieldsets');
+    Log::spy();
+
+    $field = expensesForm(['fields' => [
+        ['handle' => 'description', 'field' => 'common.note'],
+        ['import' => 'common', 'prefix' => 'extra_'],
+    ]])->blueprint()->field('expenses');
+
+    expect(collect($field->get('fields'))->mapWithKeys(fn (array $child): array => [$child['handle'] => $child['field']['type']])->all())
+        ->toBe([
+            'description' => 'text',
+            'extra_note' => 'text',
+        ]);
+
+    Log::shouldHaveReceived('warning')
+        ->once()
+        ->withArgs(fn (string $message): bool => str_contains($message, '[extra_photo]') && str_contains($message, '[assets]'));
+});
+
+it('leaves out a dropdown that takes more than one choice', function () {
+    Log::spy();
+
+    $field = expensesForm(['fields' => [
+        ['handle' => 'description', 'field' => ['type' => 'short_answer']],
+        ['handle' => 'categories', 'field' => ['type' => 'dropdown', 'multiple' => true, 'options' => [['key' => 'travel', 'value' => 'Travel']]]],
+    ]])->blueprint()->field('expenses');
+
+    expect(collect($field->get('fields'))->pluck('handle')->all())->toBe(['description']);
+
+    Log::shouldHaveReceived('warning')
+        ->once()
+        ->withArgs(fn (string $message): bool => str_contains($message, '[categories]') && str_contains($message, 'multiple'));
+});
+
+it('treats a row field without a type as a short answer', function () {
+    $field = expensesForm(['fields' => [
+        ['handle' => 'description', 'field' => ['display' => 'Description']],
+    ]])->blueprint()->field('expenses');
+
+    expect(collect($field->get('fields'))->mapWithKeys(fn (array $child): array => [$child['handle'] => $child['field']['type']])->all())
+        ->toBe(['description' => 'text']);
+});
+
+it('leaves the strings Statamic translates itself to Statamic', function () {
+    $coreTranslations = json_decode(file_get_contents(dirname((new ReflectionClass(Statamic::class))->getFileName(), 2).'/lang/nl.json'), true);
+    $translations = json_decode(file_get_contents(__DIR__.'/../../lang/nl.json'), true);
+
+    expect(array_intersect_key($translations, $coreTranslations))->toBe([]);
 });

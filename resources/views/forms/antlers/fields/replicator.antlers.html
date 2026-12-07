@@ -1,6 +1,6 @@
 {{#
-    Rows of fields that visitors add and remove. Publish or copy this view to
-    resources/views/vendor/statamic/forms/fields/replicator.antlers.html to style it.
+    Rows of fields that visitors add and remove. Copy this view to
+    resources/views/vendor/statamic/forms/fields/form_replicator.antlers.html to style it.
 
     With a JS driver the rows live in this element's Alpine data as `rows`, so
     markup inside it can use them, for example to show a total.
@@ -26,7 +26,7 @@
                                 {{ if placeholder }}placeholder="{{ placeholder | entities }}"{{ /if }}
                                 {{ if character_limit }}maxlength="{{ character_limit }}"{{ /if }}
                                 :aria-invalid="{{ alpine_error }} ? 'true' : null"
-                                :aria-describedby="{{ alpine_error }} ? {{ alpine_id | entities }} + '-error' : null"
+                                :aria-describedby="{{ alpine_describedby | entities }}"
                             ></textarea>
                         {{ elseif input === 'select' }}
                             <select
@@ -34,7 +34,7 @@
                                 :name="{{ alpine_name | entities }}"
                                 x-model="{{ alpine_model }}"
                                 :aria-invalid="{{ alpine_error }} ? 'true' : null"
-                                :aria-describedby="{{ alpine_error }} ? {{ alpine_id | entities }} + '-error' : null"
+                                :aria-describedby="{{ alpine_describedby | entities }}"
                             >
                                 <option value="">{{ if placeholder }}{{ placeholder | entities }}{{ else }}{{ trans key="Please select..." }}{{ /if }}</option>
                                 {{ options }}
@@ -53,11 +53,12 @@
                                 {{ if max !== null }}max="{{ max }}"{{ /if }}
                                 {{ if step }}step="{{ step }}"{{ /if }}
                                 :aria-invalid="{{ alpine_error }} ? 'true' : null"
-                                :aria-describedby="{{ alpine_error }} ? {{ alpine_id | entities }} + '-error' : null"
+                                :aria-describedby="{{ alpine_describedby | entities }}"
                             >
                         {{ /if }}
                         {{ if append }}<span>{{ append | entities }}</span>{{ /if }}
                         <p x-show="{{ alpine_error }}" x-text="{{ alpine_error }}" :id="{{ alpine_id | entities }} + '-error'"></p>
+                        {{ if instructions }}<p :id="{{ alpine_id | entities }} + '-instructions'">{{ instructions | entities }}</p>{{ /if }}
                     </div>
                 {{ /columns }}
                 <button
@@ -91,13 +92,13 @@
                                 rows="3"
                                 {{ if placeholder }}placeholder="{{ placeholder | entities }}"{{ /if }}
                                 {{ if character_limit }}maxlength="{{ character_limit }}"{{ /if }}
-                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ /if }}
+                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ elseif instructions }}aria-describedby="{{ id }}-instructions"{{ /if }}
                             >{{ value | entities }}</textarea>
                         {{ elseif input === 'select' }}
                             <select
                                 id="{{ id }}"
                                 name="{{ name }}"
-                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ /if }}
+                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ elseif instructions }}aria-describedby="{{ id }}-instructions"{{ /if }}
                             >
                                 <option value="">{{ if placeholder }}{{ placeholder | entities }}{{ else }}{{ trans key="Please select..." }}{{ /if }}</option>
                                 {{ options }}
@@ -115,11 +116,12 @@
                                 {{ if min !== null }}min="{{ min }}"{{ /if }}
                                 {{ if max !== null }}max="{{ max }}"{{ /if }}
                                 {{ if step }}step="{{ step }}"{{ /if }}
-                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ /if }}
+                                {{ if error }}aria-invalid="true" aria-describedby="{{ id }}-error"{{ elseif instructions }}aria-describedby="{{ id }}-instructions"{{ /if }}
                             >
                         {{ /if }}
                         {{ if append }}<span>{{ append | entities }}</span>{{ /if }}
                         {{ if error }}<p id="{{ id }}-error">{{ error | entities }}</p>{{ /if }}
+                        {{ if instructions }}<p id="{{ id }}-instructions">{{ instructions | entities }}</p>{{ /if }}
                     </div>
                 {{ /cells }}
             </fieldset>

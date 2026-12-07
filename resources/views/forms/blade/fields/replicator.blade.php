@@ -1,6 +1,6 @@
 {{--
     Rows of fields that visitors add and remove. Copy this view to
-    resources/views/vendor/statamic/forms/fields/replicator.blade.php to style it.
+    resources/views/vendor/statamic/forms/fields/form_replicator.blade.php to style it.
 
     With a JS driver the rows live in this element's Alpine data as `rows`, so
     markup inside it can use them, for example to show a total.
@@ -26,7 +26,7 @@
                                 @if ($column['placeholder']) placeholder="{{ $column['placeholder'] }}" @endif
                                 @if ($column['character_limit']) maxlength="{{ $column['character_limit'] }}" @endif
                                 :aria-invalid="{{ $column['alpine_error'] }} ? 'true' : null"
-                                :aria-describedby="{{ $column['alpine_error'] }} ? {{ $column['alpine_id'] }} + '-error' : null"
+                                :aria-describedby="{{ $column['alpine_describedby'] }}"
                             ></textarea>
                         @elseif ($column['input'] === 'select')
                             <select
@@ -34,7 +34,7 @@
                                 :name="{{ $column['alpine_name'] }}"
                                 x-model="{{ $column['alpine_model'] }}"
                                 :aria-invalid="{{ $column['alpine_error'] }} ? 'true' : null"
-                                :aria-describedby="{{ $column['alpine_error'] }} ? {{ $column['alpine_id'] }} + '-error' : null"
+                                :aria-describedby="{{ $column['alpine_describedby'] }}"
                             >
                                 <option value="">{{ $column['placeholder'] ?: __('Please select...') }}</option>
                                 @foreach ($column['options'] as $option)
@@ -53,7 +53,7 @@
                                 @if ($column['max'] !== null) max="{{ $column['max'] }}" @endif
                                 @if ($column['step']) step="{{ $column['step'] }}" @endif
                                 :aria-invalid="{{ $column['alpine_error'] }} ? 'true' : null"
-                                :aria-describedby="{{ $column['alpine_error'] }} ? {{ $column['alpine_id'] }} + '-error' : null"
+                                :aria-describedby="{{ $column['alpine_describedby'] }}"
                             >
                         @endif
                         @if ($column['append'])<span>{{ $column['append'] }}</span>@endif
@@ -62,6 +62,7 @@
                             x-text="{{ $column['alpine_error'] }}"
                             :id="{{ $column['alpine_id'] }} + '-error'"
                         ></p>
+                        @if ($column['instructions'])<p :id="{{ $column['alpine_id'] }} + '-instructions'">{{ $column['instructions'] }}</p>@endif
                     </div>
                 @endforeach
                 <button
@@ -95,13 +96,13 @@
                                 rows="3"
                                 @if ($cell['placeholder']) placeholder="{{ $cell['placeholder'] }}" @endif
                                 @if ($cell['character_limit']) maxlength="{{ $cell['character_limit'] }}" @endif
-                                @if ($cell['error']) aria-invalid="true" aria-describedby="{{ $cell['id'] }}-error" @endif
+                                @if ($cell['error']) aria-invalid="true" aria-describedby="{{ $cell['id'] }}-error" @elseif ($cell['instructions']) aria-describedby="{{ $cell['id'] }}-instructions" @endif
                             >{{ $cell['value'] }}</textarea>
                         @elseif ($cell['input'] === 'select')
                             <select
                                 id="{{ $cell['id'] }}"
                                 name="{{ $cell['name'] }}"
-                                @if ($cell['error']) aria-invalid="true" aria-describedby="{{ $cell['id'] }}-error" @endif
+                                @if ($cell['error']) aria-invalid="true" aria-describedby="{{ $cell['id'] }}-error" @elseif ($cell['instructions']) aria-describedby="{{ $cell['id'] }}-instructions" @endif
                             >
                                 <option value="">{{ $cell['placeholder'] ?: __('Please select...') }}</option>
                                 @foreach ($cell['options'] as $option)
@@ -119,11 +120,12 @@
                                 @if ($cell['min'] !== null) min="{{ $cell['min'] }}" @endif
                                 @if ($cell['max'] !== null) max="{{ $cell['max'] }}" @endif
                                 @if ($cell['step']) step="{{ $cell['step'] }}" @endif
-                                @if ($cell['error']) aria-invalid="true" aria-describedby="{{ $cell['id'] }}-error" @endif
+                                @if ($cell['error']) aria-invalid="true" aria-describedby="{{ $cell['id'] }}-error" @elseif ($cell['instructions']) aria-describedby="{{ $cell['id'] }}-instructions" @endif
                             >
                         @endif
                         @if ($cell['append'])<span>{{ $cell['append'] }}</span>@endif
                         @if ($cell['error'])<p id="{{ $cell['id'] }}-error">{{ $cell['error'] }}</p>@endif
+                        @if ($cell['instructions'])<p id="{{ $cell['id'] }}-instructions">{{ $cell['instructions'] }}</p>@endif
                     </div>
                 @endforeach
             </fieldset>

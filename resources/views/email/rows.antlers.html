@@ -24,6 +24,8 @@
                             {{ row[handle]['label'] | sanitize }}
                         {{ elseif field:type === 'date' }}
                             {{ if row[handle] }}{{ row[handle] | format:Y-m-d }}{{ /if }}
+                        {{ elseif row[handle] | is_iterable }}
+                            {{ row[handle] | json | sanitize }}
                         {{ else }}
                             {{ row[handle] | sanitize }}
                         {{ /if }}

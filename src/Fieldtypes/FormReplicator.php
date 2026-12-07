@@ -100,13 +100,20 @@ class FormReplicator extends Grid
             ...$data,
             'fields' => [],
             'columns' => $columns
-                ->map(fn (array $column): array => [
-                    ...$column,
-                    'alpine_name' => "'{$data['name']}[' + index + '][{$column['key']}]'",
-                    'alpine_id' => "'{$data['id']}-' + row._id + '-".strtr($column['key'], '_', '-')."'",
-                    'alpine_model' => "row.{$column['key']}",
-                    'alpine_error' => "row._errors.{$column['key']}",
-                ])
+                ->map(function (array $column) use ($data): array {
+                    $alpineId = "'{$data['id']}-' + row._id + '-".strtr($column['key'], '_', '-')."'";
+                    $alpineError = "row._errors.{$column['key']}";
+
+                    return [
+                        ...$column,
+                        'alpine_name' => "'{$data['name']}[' + index + '][{$column['key']}]'",
+                        'alpine_id' => $alpineId,
+                        'alpine_model' => "row.{$column['key']}",
+                        'alpine_error' => $alpineError,
+                        'alpine_describedby' => "{$alpineError} ? {$alpineId} + '-error' : "
+                            .(filled($column['instructions']) ? "{$alpineId} + '-instructions'" : 'null'),
+                    ];
+                })
                 ->all(),
             'rows' => $rows->all(),
             'add_row' => $this->config('add_row') ?: __('Add row'),
@@ -124,9 +131,9 @@ class FormReplicator extends Grid
                     ])
                     ->all(),
                 'blankRow' => (object) $columns
-                    ->mapWithKeys(fn (array $column): array => [$column['key'] => ''])
+                    ->mapWithKeys(fn (array $column): array => [$column['key'] => $column['default_value']])
                     ->all(),
-            ], JSON_THROW_ON_ERROR),
+            ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
             'alpine_add' => 'rows.push(Object.assign({}, blankRow, { _id: Math.random().toString(36).slice(2), _errors: {} }))',
             'alpine_remove' => 'rows.splice(index, 1)',
             'alpine_can_add' => $maximumRows > 0 ? "rows.length < {$maximumRows}" : 'true',
@@ -164,6 +171,11 @@ class FormReplicator extends Grid
      * fields, with only those fields' keys. Row keys are kept, so validation
      * errors point at the row the visitor filled in.
      *
+     * Every field a row holds takes one value, so a list posted for one, as
+     * in `expenses[0][description][]`, is dropped: a required field then
+     * reports itself missing, and nothing downstream gets an array where it
+     * expects text.
+     *
      * @param  array<int|string, mixed>  $rows
      * @return array<int|string, array<string, mixed>>
      */
@@ -176,7 +188,10 @@ class FormReplicator extends Grid
 
         return collect($rows)
             ->filter(fn (mixed $row): bool => is_array($row))
-            ->map(fn (array $row): array => Arr::only($row, $handles))
+            ->map(fn (array $row): array => array_filter(
+                Arr::only($row, $handles),
+                fn (mixed $value): bool => ! is_array($value) && ! is_object($value),
+            ))
             ->filter(fn (array $row): bool => collect($row)->contains(fn (mixed $value): bool => filled($value)))
             ->all();
     }
@@ -195,13 +210,15 @@ class FormReplicator extends Grid
                 $type = $field->type();
 
                 $hiddenOptions = collect($field->get('options') ?? [])
-                    ->filter(fn (mixed $option): bool => is_array($option) && ($option['hidden'] ?? false) === true)
-                    ->map(fn (array $option, int|string $key): string => (string) ($option['key'] ?? $key))
+                    ->filter(fn (mixed $option): bool => is_array($option) && data_get($option, 'hidden', false) === true)
+                    ->map(fn (array $option, int|string $key): string => (string) data_get($option, 'key', $key))
                     ->values()
                     ->all();
 
+                $defaultValue = $field->defaultValue();
+
                 $options = $type === 'select'
-                    ? collect($field->fieldtype()->extraRenderableFieldData()['options'] ?? [])
+                    ? collect(data_get($field->fieldtype()->extraRenderableFieldData(), 'options', []))
                         ->map(fn (mixed $label, int|string $value): array => [
                             'value' => (string) $value,
                             'label' => $label ?? (string) $value,
@@ -233,6 +250,7 @@ class FormReplicator extends Grid
                     'options' => $options,
                     'required' => $field->isRequired(),
                     'width' => $field->get('width') ?? 100,
+                    'default_value' => is_scalar($defaultValue) ? (string) $defaultValue : '',
                 ];
             })
             ->values();
@@ -240,8 +258,8 @@ class FormReplicator extends Grid
 
     /**
      * The rows to render: the submitted ones after a failed validation, or
-     * blank ones up to the minimum. Each cell carries its input name, id,
-     * value and error message.
+     * new ones up to the minimum, which start with each field's default. Each
+     * cell carries its input name, id, value and error message.
      *
      * @param  array<string, mixed>  $data
      * @param  Collection<int, array<string, mixed>>  $columns
@@ -253,7 +271,7 @@ class FormReplicator extends Grid
         $errors = $formHandle ? session('errors')?->getBag("form.{$formHandle}") : null;
         $errors ??= new MessageBag;
 
-        $submittedRows = collect(is_array($data['value'] ?? null) ? $data['value'] : [])
+        $submittedRows = collect(is_array(data_get($data, 'value')) ? $data['value'] : [])
             ->filter(fn (mixed $row): bool => is_array($row))
             ->map(fn (array $row, int|string $key): array => [
                 'key' => $key,
@@ -273,7 +291,9 @@ class FormReplicator extends Grid
                 'remove_label' => __('Remove row :number', ['number' => $position + 1]),
                 'cells' => $columns
                     ->map(function (array $column) use ($data, $errors, $row, $position): array {
-                        $value = $row['values'][$column['key']] ?? null;
+                        $value = $row['key'] === null
+                            ? $column['default_value']
+                            : data_get($row['values'], $column['key']);
                         $value = is_scalar($value) ? (string) $value : '';
 
                         return [
@@ -304,7 +324,7 @@ class FormReplicator extends Grid
     private function numberedLabelExpression(string $label): string
     {
         $expression = collect(explode('__number__', $label))
-            ->map(fn (string $part): string => blank($part) ? '' : json_encode($part, JSON_THROW_ON_ERROR))
+            ->map(fn (string $part): string => blank($part) ? '' : json_encode($part, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE))
             ->implode(' + (index + 1) + ');
 
         return trim($expression, ' +');
